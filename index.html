@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Twin Health · Whole Body Digital Twin™ Wellness Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#eef2f4;
+    --ink:#0f2d35;
+    --ink2:#16323a;
+    --muted:#6a7b82;
+    --line:#e6ecee;
+    --card:#ffffff;
+    --teal-d:#0c6b62;
+    --teal:#14a085;
+    --teal-l:#3fc2a3;
+    --green:#16a34a;
+    --purple:#7c6cf0;
+    --orange:#e8a13c;
+    --red:#e05c4f;
+    --shadow:0 1px 3px rgba(16,45,53,.06),0 8px 24px rgba(16,45,53,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 22px 60px}
+
+  /* Header */
+  .header{background:linear-gradient(120deg,#2d2a45 0%,#332f57 60%,#3a3768 100%);color:#fff;padding:26px 0;margin-bottom:26px}
+  .header .wrap{padding-top:0;padding-bottom:0;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .brand{display:flex;gap:16px;align-items:center}
+  .logo{width:54px;height:54px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .brand h1{font-size:25px;margin:0;font-weight:800;letter-spacing:-.3px}
+  .brand p{margin:4px 0 0;color:#b9d6d4;font-size:14px}
+  .hmeta{text-align:right}
+  .badge{display:inline-block;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:12.5px;letter-spacing:.5px;color:#d7ece9}
+  .hmeta .cohort{margin-top:12px;font-size:14px;color:#cfe6e3}
+  .hmeta .cohort b{color:#fff}
+
+  /* KPI strip */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:30px}
+  .kpi{background:var(--card);border-radius:14px;padding:18px 16px;box-shadow:var(--shadow);border-left:4px solid var(--teal);position:relative}
+  .kpi.k-purple{border-left-color:var(--purple)} .kpi.k-orange{border-left-color:var(--orange)}
+  .kpi.k-red{border-left-color:var(--red)} .kpi.k-green{border-left-color:var(--green)}
+  .kpi .lbl{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);font-weight:700;line-height:1.3;min-height:30px}
+  .kpi .val{font-size:34px;font-weight:800;margin:6px 0 6px;letter-spacing:-1px}
+  .kpi .val small{font-size:17px;font-weight:700;color:var(--muted)}
+  .kpi .delta{font-size:12.5px;font-weight:700;color:var(--green)}
+  .kpi .delta.flat{color:var(--muted)}
+
+  /* Section */
+  .section-title{display:flex;align-items:center;gap:10px;margin:34px 0 16px;justify-content:space-between}
+  .section-title .l{display:flex;align-items:center;gap:10px}
+  .section-title .bar{width:5px;height:22px;border-radius:3px;background:#5a4ed6}
+  .section-title h2{font-size:20px;margin:0;font-weight:800;letter-spacing:-.3px}
+  .section-title .note{font-size:13px;color:var(--muted)}
+
+  .grid{display:grid;gap:18px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g5{grid-template-columns:repeat(5,1fr)}
+
+  .card{background:var(--card);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 4px;font-size:16.5px;font-weight:800}
+  .card .sub{margin:0 0 16px;font-size:13px;color:var(--muted)}
+  .chart-box{position:relative;height:230px}
+  .chart-box.tall{height:280px}
+
+  /* metric card (start->latest) */
+  .mcard{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .mcard .ico{font-size:20px}
+  .mcard .top{display:flex;justify-content:space-between;align-items:flex-start}
+  .mcard .name{font-size:12px;letter-spacing:.4px;text-transform:uppercase;font-weight:800;color:var(--ink);margin-top:8px}
+  .mcard .unit{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .mcard .row{display:flex;gap:26px;align-items:flex-end;margin-top:12px}
+  .mcard .stat .t{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .mcard .stat.start .n{font-size:26px;font-weight:800;color:var(--ink)}
+  .mcard .stat.latest .n{font-size:26px;font-weight:800;color:var(--teal)}
+  .mcard .arrow{font-size:18px;color:var(--teal);padding-bottom:4px}
+  .mcard .foot{margin-top:12px;font-size:12px;font-weight:700;color:var(--green)}
+  .mcard .bench{margin-top:4px;font-size:11px;color:var(--muted)}
+
+  /* big achievement tiles */
+  .ach{background:var(--card);border-radius:14px;padding:20px 18px;box-shadow:var(--shadow);text-align:center;border-top:4px solid var(--teal)}
+  .ach.a-green{border-top-color:var(--green)} .ach.a-orange{border-top-color:var(--orange)}
+  .ach.a-purple{border-top-color:var(--purple)} .ach.a-teal{border-top-color:var(--teal)}
+  .ach .big{font-size:38px;font-weight:800;letter-spacing:-1.5px;color:var(--ink2)}
+  .ach .cap{font-size:13.5px;font-weight:800;margin-top:2px}
+  .ach .desc{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+  .ach .bench{font-size:11px;color:var(--teal-d);margin-top:8px;font-weight:700}
+
+  /* disease detection cards */
+  .dcard{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow);border-top:4px solid var(--teal)}
+  .dcard.d-red{border-top-color:var(--red)} .dcard.d-orange{border-top-color:var(--orange)}
+  .dcard.d-purple{border-top-color:var(--purple)} .dcard.d-teal{border-top-color:var(--teal)} .dcard.d-green{border-top-color:var(--green)}
+  .dcard .cond{font-size:13.5px;font-weight:800;color:var(--ink);min-height:34px;line-height:1.25}
+  .dcard .pct{font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:4px;color:var(--ink2)}
+  .dcard .cnt{font-size:12.5px;color:var(--muted)}
+  .dcard .new{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:700;color:#b06a1d;background:#fdf2e3;border-radius:6px;padding:3px 9px}
+  .dcard .src{margin-top:10px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;line-height:1.35}
+  .riskdef{margin-top:14px;font-size:12px;color:#3a4a52;line-height:1.5}
+  .riskdef p{margin:0 0 8px} .riskdef p:last-child{margin-bottom:0}
+  /* performance guarantees */
+  .gcard .ghead{display:flex;flex-direction:column;margin-bottom:2px}
+  .gsub{font-size:12px;color:var(--muted);margin-top:3px}
+  .gcols{display:grid;grid-template-columns:110px 1fr 132px;gap:12px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;padding:10px 2px 8px;border-bottom:1px solid var(--line)}
+  .gband{display:grid;grid-template-columns:110px 1fr 132px;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .gband:last-child{border-bottom:none}
+  .band{font-weight:800;color:var(--ink);font-size:13px}
+  .bandn{font-size:11px;color:var(--muted);margin-top:2px}
+  .commit{font-size:12.5px;color:#3a4a52;line-height:1.35}
+  .ctar{font-size:11px;color:var(--muted);margin-top:3px}
+  .resn{font-size:20px;font-weight:800;color:var(--ink2);line-height:1}
+  .gbar{position:relative;height:7px;background:#eef2f4;border-radius:4px;margin:6px 0;width:120px}
+  .gfill{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:var(--teal)}
+  .gmark{position:absolute;top:-3px;width:2px;height:13px;background:#2b3a42}
+  .pill{display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px}
+  .pill.met{background:#e6f6ee;color:#147a43}
+  .pill.exc{background:#dbeee4;color:#0c7c52}
+  .callout{background:#fff5f3;border:1px solid #f6d9d2;border-radius:14px;padding:20px;display:flex;gap:16px}
+  .callout .mark{background:var(--red);color:#fff;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto;font-size:20px}
+  .callout .big{font-size:26px;font-weight:800;color:var(--red);margin:0 0 6px}
+  .callout p{margin:0;font-size:13.5px;line-height:1.5;color:#5b4a47}
+  .callout b{color:#3a2f2d}
+
+  .ministats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .ministat{background:#f6f9f9;border-radius:10px;padding:14px;text-align:center}
+  .ministat .n{font-size:24px;font-weight:800;color:var(--ink)}
+  .ministat .n .dn{font-size:13px;color:var(--green);font-weight:700}
+  .ministat .t{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.3}
+
+  /* engagement funnel */
+  .funnel{display:flex;flex-direction:column;gap:12px}
+  .frow{display:flex;align-items:center;gap:14px}
+  .fbar{height:40px;border-radius:8px;display:flex;align-items:center;padding-left:14px;color:#fff;font-weight:800;font-size:15px;min-width:60px}
+  .flabel{font-size:13px;color:var(--ink)}
+  .flabel b{font-size:15px}
+
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:14px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  .prov{background:var(--card);border-radius:16px;padding:22px;box-shadow:var(--shadow);margin-top:26px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .prov b{color:var(--ink)}
+  .prov .foot{margin-top:12px;font-size:12px}
+  /* Registration & Activation funnel */
+  .funnel-hero{display:flex;gap:28px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#dbe6f6 0%,#eaf1fb 100%);border-radius:18px;padding:32px;box-shadow:var(--shadow)}
+  .funnel-col{width:430px;max-width:100%}
+  .fseg{height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+  .fseg .fn{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.5px}
+  .fseg .fl{font-size:12px;font-weight:600;margin-top:5px;max-width:74%;line-height:1.25}
+  .fseg.dark{color:#2d2a45}
+  .funnel-anno{flex:1;min-width:280px;display:flex;flex-direction:column}
+  .fanno{height:92px;display:flex;align-items:center;gap:13px}
+  .fanno .sq{width:16px;height:16px;border-radius:3px;flex:0 0 auto}
+  .fanno p{margin:0;font-size:14px;color:#2a3942;line-height:1.35}
+  .fanno p b{color:#16323a}
+  .funnel-circles{display:flex;flex-direction:column;gap:22px;align-items:center}
+  .fcirc{width:152px;height:152px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;box-shadow:0 8px 22px rgba(16,45,53,.14)}
+  .fcirc .pc{font-size:44px;font-weight:800;line-height:1}
+  .fcirc .pl{font-size:15px;font-weight:700;margin-top:3px}
+  .fcirc .ps{font-size:11px;font-style:italic;opacity:.92;margin-top:2px;padding:0 14px}
+  @media(max-width:1080px){.kpis{grid-template-columns:repeat(3,1fr)}.g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}.funnel-circles{flex-direction:row}}
+  @media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.g3,.g4,.g5{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"><img src="data:image/png;base64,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" alt="Twin Health" style="width:40px;height:40px;object-fit:contain;"></div>
+      <div>
+        <h1>Twin Health · Whole Body Digital Twin™ Wellness Report</h1>
+        <p>Metabolic + Mental Health Program — Workforce Population Health</p>
+      </div>
+    </div>
+    <div class="hmeta" style="display:flex;align-items:center;gap:24px">
+      <div style="text-align:right">
+        <span class="badge">CONFIDENTIAL · For Partner / People Team</span>
+        <div class="cohort">Cohort: <b>43,916 activated members</b></div>
+      </div>
+      <div style="background:#fff;border-radius:12px;padding:6px 12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.18)">
+        <img src="data:image/png;base64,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" alt="Bajaj Allianz General Insurance" style="height:48px;width:auto;object-fit:contain;display:block;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===================== REGISTRATION & ACTIVATION (FIRST ROW) ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Registration &amp; Activation Overview</h2></div>
+    <div class="note">Covered lives → activated members</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi" style="border-left-color:#18596a">
+      <div class="lbl">Total Adults Covered Lives</div>
+      <div class="val">1,24,214</div>
+      <div class="delta flat">Adults enrolled in the health plan</div>
+    </div>
+    <div class="kpi" style="border-left-color:#3f9aab">
+      <div class="lbl">Registered + Blood Diagnostics</div>
+      <div class="val">49,736</div>
+      <div class="delta">▲ 40% of contactable eligibles</div>
+    </div>
+    <div class="kpi" style="border-left-color:#c9b4d4">
+      <div class="lbl">In Enrollment &amp; Onboarding</div>
+      <div class="val">44,783</div>
+      <div class="delta flat">Moving through enrollment journey</div>
+    </div>
+    <div class="kpi" style="border-left-color:#8f93f2">
+      <div class="lbl">Ineligible / Declined / Hold / Discharged</div>
+      <div class="val">1,427</div>
+      <div class="delta flat">10% of registered</div>
+    </div>
+    <div class="kpi" style="border-left-color:#3a3357">
+      <div class="lbl">Activated</div>
+      <div class="val">43,916</div>
+      <div class="delta">35% of eligible covered lives · active on Twin</div>
+    </div>
+  </div>
+
+  <!-- ===================== DISEASE DETECTION & RISK STRATIFICATION ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Disease Detection &amp; Risk Stratification — Onboarding Snapshot</h2></div>
+    <div class="note">Digital Twin assessment based on available data</div>
+  </div>
+
+  <!-- visibility / risk summary -->
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="ach a-teal">
+      <div class="big">43,916</div>
+      <div class="cap">Diagnostic Visibility</div>
+      <div class="desc">activated members with a completed blood panel + vitals — all within the 40,000 who did blood diagnostics</div>
+    </div>
+    <div class="ach a-orange">
+      <div class="big">29,162</div>
+      <div class="cap">≥1 Condition Detected</div>
+      <div class="desc">66.6% of the activated cohort flagged on at least one risk marker</div>
+    </div>
+    <div class="ach a-orange">
+      <div class="big">16,742</div>
+      <div class="cap">Previously Undiagnosed</div>
+      <div class="desc">members with a condition first surfaced by Evergreen screening</div>
+    </div>
+    <div class="ach a-red">
+      <div class="big">9,864</div>
+      <div class="cap">High-Risk Members</div>
+      <div class="desc">22.5% — prioritised for clinician outreach &amp; care planning</div>
+    </div>
+  </div>
+
+  <!-- CRITICAL mental-health risk -->
+  <div class="callout" style="margin-bottom:18px">
+    <div class="mark">!</div>
+    <div style="flex:1">
+      <div class="big">Critical Risk — 4,084 members</div>
+      <p>flagged on <b>PHQ-9 item 9 (thoughts of self-harm)</b> at onboarding — <b>9.5%</b> of the <b>43,916</b> members screened with PHQ-9 / GAD-7. Each flag triggers Twin's escalation protocol — <b>clinician outreach within 24h</b>. Cases are de-identified to the People team; <b>0 require partner identification</b>. (Resolution trajectory shown in Progress &amp; Trajectory below.)</p>
+      <div class="ministats">
+        <div class="ministat"><div class="n">8,449</div><div class="t">Depression — PHQ-9 ≥10 (19.3%)</div></div>
+        <div class="ministat"><div class="n">3,223</div><div class="t">Anxiety — GAD-7 ≥10 (7.4%)</div></div>
+        <div class="ministat"><div class="n">1,099</div><div class="t">Severe depression — PHQ-9 ≥20</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- detection cards -->
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="dcard d-red">
+      <div class="cond">Dysglycemia<br>(Diabetes &amp; Prediabetes)</div>
+      <div class="pct">50.4%</div><div class="cnt">22,040 members · 9,204 diabetic, 12,836 prediabetic</div>
+      <div class="new">41% newly detected</div>
+      <div class="src">Diabetic Profile — HbA1c, FBS</div>
+    </div>
+    <div class="dcard d-orange">
+      <div class="cond">Dyslipidemia<br>(abnormal lipids)</div>
+      <div class="pct">58.4%</div><div class="cnt">25,552 members flagged</div>
+      <div class="new">47% newly detected</div>
+      <div class="src">Lipid Profile — LDL, Triglycerides, Non-HDL, Total Chol.</div>
+    </div>
+    <div class="dcard d-red">
+      <div class="cond">Obesity<br>(BMI ≥ 30)</div>
+      <div class="pct">37.4%</div><div class="cnt">16,409 members · 1,488 class III, 4,392 class II, 10,529 class I</div>
+      <div class="new">BMI-confirmed</div>
+      <div class="src">Onboarding vitals — height &amp; weight (BMI)</div>
+    </div>
+    <div class="dcard d-orange">
+      <div class="cond">Fatty Liver<br>(MAFLD risk)</div>
+      <div class="pct">45.6%</div><div class="cnt">19,910 members flagged</div>
+      <div class="new">71% newly detected</div>
+      <div class="src">Liver Profile — ALT (SGPT), AST (SGOT)</div>
+    </div>
+    <div class="dcard d-red">
+      <div class="cond">Hypertension<br>(BP ≥130/85)</div>
+      <div class="pct">33.4%</div><div class="cnt">14,632 members flagged</div>
+      <div class="new">38% newly detected</div>
+      <div class="src">Onboarding vitals — AI Facial Scan BP estimate</div>
+    </div>
+    <div class="dcard d-purple">
+      <div class="cond">Renal Risk<br>(reduced kidney function)</div>
+      <div class="pct">14.4%</div><div class="cnt">6,271 members flagged</div>
+      <div class="new">62% newly detected</div>
+      <div class="src">Kidney Profile — Serum Creatinine, BUN</div>
+    </div>
+    <div class="dcard d-teal">
+      <div class="cond">Anemia<br>(low haemoglobin)</div>
+      <div class="pct">19.0%</div><div class="cnt">8,317 members flagged</div>
+      <div class="new">55% newly detected</div>
+      <div class="src">Complete Hemogram — Hb, MCV, RBC</div>
+    </div>
+    <div class="dcard d-purple">
+      <div class="cond">Elevated CV Strain<br>(stress &amp; autonomic load)</div>
+      <div class="pct">22.5%</div><div class="cnt">9,864 members flagged</div>
+      <div class="new">facial-scan derived</div>
+      <div class="src">Onboarding vitals — HR, HRV, Stress Index</div>
+    </div>
+    <div class="dcard d-teal">
+      <div class="cond">Systemic Inflammation<br>(raised markers)</div>
+      <div class="pct">10.9%</div><div class="cnt">4,731 members flagged</div>
+      <div class="new">screen-detected</div>
+      <div class="src">Complete Hemogram — ESR, Total WBC, differential</div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Composite risk stratification</h3>
+      <p class="sub">Visibility cohort (35,000) banded by number &amp; severity of detected conditions</p>
+      <div class="chart-box"><canvas id="detRisk"></canvas></div>
+      <div class="riskdef">
+        <p><b style="color:var(--red)">High risk (9,864)</b> — ≥3 conditions detected, <i>or</i> any one severe marker: A1c &gt; 9, HSI &gt; 36, BP ≥ 140/90, reduced eGFR, or a critical PHQ-9 self-harm flag. Routed to clinician outreach &amp; a structured care plan.</p>
+        <p><b style="color:var(--orange)">Moderate risk (19,258)</b> — 1–2 conditions in the mild-to-moderate range; managed via coaching and micro-habit plans with periodic re-screening.</p>
+        <p><b style="color:var(--teal)">Low risk (14,632)</b> — no flagged conditions; all biomarkers and vitals within normal range. Maintained on preventive engagement.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Detection: newly surfaced vs. previously known</h3>
+      <p class="sub">Members flagged per condition — Evergreen's screening yield (newly detected portion)</p>
+      <div class="chart-box tall"><canvas id="detBars"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===================== METABOLIC OUTCOMES (NEW) ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Metabolic Outcomes — The Committed Endpoints</h2></div>
+    <div class="note">Cohort results vs. committed program benchmarks</div>
+  </div>
+
+  <!-- Achievement tiles -->
+  <div class="grid g5" style="margin-bottom:18px">
+    <div class="ach a-green">
+      <div class="big">67%</div>
+      <div class="cap">Diabetes Remission</div>
+      <div class="desc">14,767 of 22,040 dysglycaemic members normoglycaemic at 1 year</div>
+      <div class="bench">Benchmark: 73% (India RCT)</div>
+    </div>
+    <div class="ach a-orange">
+      <div class="big">−5.8<span style="font-size:18px"> kg</span></div>
+      <div class="cap">Average Weight Loss</div>
+      <div class="desc">cohort mean (35,000 assessed) · obese subgroup −8.6 kg</div>
+      <div class="bench">Benchmark: −7.4 kg / −16 lbs</div>
+    </div>
+    <div class="ach a-teal">
+      <div class="big">79%</div>
+      <div class="cap">MAFLD Normalised</div>
+      <div class="desc">15,730 of 19,910 with elevated HSI normalised (&lt; 30)</div>
+      <div class="bench">Benchmark: 83% (MRI-verified)</div>
+    </div>
+    <div class="ach a-purple">
+      <div class="big">84%</div>
+      <div class="cap">Medication Reduced / Eliminated</div>
+      <div class="desc">15,492 of 18,453 on ≥1 med reduced or stopped · 5,904 (32%) off all meds</div>
+      <div class="bench">Benchmark: 94% (≥1 med at start)</div>
+    </div>
+    <div class="ach a-green">
+      <div class="big">61%</div>
+      <div class="cap">Hypertension Normalised</div>
+      <div class="desc">8,927 of 14,632 to blood pressure &lt; 130/85 mmHg</div>
+      <div class="bench">Benchmark: 63%</div>
+    </div>
+  </div>
+
+  <!-- Start vs latest metric cards -->
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="mcard">
+      <div class="top"><span class="ico">🩸</span></div>
+      <div class="name">HbA1c — Diabetic Subgroup</div>
+      <div class="unit">% · n = 7,400 (baseline A1c ≥ 6.5)</div>
+      <div class="row">
+        <div class="stat start"><div class="t">Start</div><div class="n">8.0</div></div>
+        <div class="arrow">▼</div>
+        <div class="stat latest"><div class="t">Latest</div><div class="n">6.5</div></div>
+      </div>
+      <div class="foot">▼ 1.5 pts · −2.4 pts among baseline A1c &gt; 9</div>
+    </div>
+    <div class="mcard">
+      <div class="top"><span class="ico">⚖️</span></div>
+      <div class="name">Body Weight</div>
+      <div class="unit">kg · cohort mean</div>
+      <div class="row">
+        <div class="stat start"><div class="t">Start</div><div class="n">81.2</div></div>
+        <div class="arrow">▼</div>
+        <div class="stat latest"><div class="t">Latest</div><div class="n">75.4</div></div>
+      </div>
+      <div class="foot">▼ 5.8 kg · 7.1% body weight</div>
+    </div>
+    <div class="mcard">
+      <div class="top"><span class="ico">📉</span></div>
+      <div class="name">Fasting Glucose</div>
+      <div class="unit">mg/dL · cohort mean</div>
+      <div class="row">
+        <div class="stat start"><div class="t">Start</div><div class="n">132</div></div>
+        <div class="arrow">▼</div>
+        <div class="stat latest"><div class="t">Latest</div><div class="n">104</div></div>
+      </div>
+      <div class="foot">▼ 28 mg/dL improved</div>
+    </div>
+    <div class="mcard">
+      <div class="top"><span class="ico">🫀</span></div>
+      <div class="name">Kidney Function Normalised</div>
+      <div class="unit">urine albumin-creatinine ratio</div>
+      <div class="row">
+        <div class="stat start"><div class="t">Flagged</div><div class="n">6,271</div></div>
+        <div class="arrow">→</div>
+        <div class="stat latest"><div class="t">Normalised</div><div class="n">88%</div></div>
+      </div>
+      <div class="foot">Benchmark: 92%</div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:6px">
+    <div class="card">
+      <h3>Metabolic healing — % of affected members normalised</h3>
+      <p class="sub">Cohort outcome vs. committed benchmark, by condition</p>
+      <div class="chart-box tall"><canvas id="healing"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Medication burden: before → after</h3>
+      <p class="sub">Members on metabolic medications (diabetes · BP · lipids) — baseline vs. latest</p>
+      <div class="chart-box tall"><canvas id="meds"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>HbA1c severity bands — baseline vs. latest</h3>
+      <p class="sub">17,640 members with baseline HbA1c ≥5.7% · shift toward normal range</p>
+      <div class="chart-box"><canvas id="a1cbands"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Mean HbA1c trajectory by quarter</h3>
+      <p class="sub">Diabetic / prediabetic subgroup — lower is better</p>
+      <div class="chart-box"><canvas id="a1ctrend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===================== PERFORMANCE GUARANTEES ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Twin Performance Guarantees — Achievement by Baseline Cohort</h2></div>
+    <div class="note">Cohort result vs. committed threshold · ▏marker = guarantee</div>
+  </div>
+  <div class="grid g2" id="guarantees"></div>
+
+  <!-- ===================== ENGAGEMENT ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Engagement &amp; Adherence with Twin Evergreen</h2></div>
+  </div>
+  <div class="grid g3">
+    <div class="card">
+      <p class="sub">HR · HRV · BP estimate · fatigue</p>
+      <div class="funnel">
+        <div class="frow"><div class="fbar" style="background:#0c6b62;width:100%">43,916</div><div class="flabel"><b>100%</b><br>Activated cohort</div></div>
+        <div class="frow"><div class="fbar" style="background:#138a7c;width:91%">39,964</div><div class="flabel"><b>91%</b><br>Onboarded app</div></div>
+        <div class="frow"><div class="fbar" style="background:#1aa78f;width:84%">36,889</div><div class="flabel"><b>84%</b><br>1st scan completed</div></div>
+        <div class="frow"><div class="fbar" style="background:var(--orange);width:67%">29,424</div><div class="flabel"><b>67%</b><br>Recurring scans</div></div>
+        <div class="frow"><div class="fbar" style="background:var(--purple);width:51%">22,397</div><div class="flabel"><b>51%</b><br>Weekly active</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Micro-habit adherence</h3>
+      <p class="sub">Nutrition · sleep · movement · stress-regulation streaks</p>
+      <div class="chart-box"><canvas id="habit"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Weekly active members</h3>
+      <p class="sub">Twin app engagement trend, last 12 weeks</p>
+      <div class="chart-box"><canvas id="wam"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===================== TWIN WELLNESS SCORE — POPULATION VIEW ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Twin Wellness Score (TWS) — Population View</h2></div>
+    <div class="note">Cohort aggregate of member-level scores · 36,889 with facial-scan TWS</div>
+  </div>
+  <div class="grid g2" style="margin-bottom:18px">
+    <div class="card">
+      <h3>TWS band distribution — baseline vs. latest</h3>
+      <p class="sub">Population mean TWS <b>61 → 74</b> · Green 80–100 · Yellow 60–79 · Red &lt; 60</p>
+      <div class="chart-box"><canvas id="twsDist"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>TWS domain breakdown — cohort mean</h3>
+      <p class="sub">Mean score within each domain weight · baseline vs. latest</p>
+      <div class="chart-box tall"><canvas id="twsDomain"></canvas></div>
+    </div>
+  </div>
+  <p class="sub" style="margin:-4px 2px 12px;font-size:13px;color:var(--muted)">Behavioural levers driving the score — cohort mean, start vs. latest</p>
+  <div class="grid g5" id="twsLevers"></div>
+
+  <!-- ===================== BIOMETRIC VITALS ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Biometric Vitals</h2></div>
+    <div class="note">Cohort mean · Start vs. Latest scan</div>
+  </div>
+  <div class="grid g4" style="margin-bottom:18px" id="vitals1"></div>
+  <div class="grid g4" id="vitals2"></div>
+
+  <!-- ===================== MENTAL HEALTH ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Mental Health Outcomes — Population Screening</h2></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>PHQ-9 Depression severity</h3>
+      <p class="sub">43,916 scored assessments · Baseline vs. Latest · 19.3% → 11.8% in moderate-or-higher bands</p>
+      <div class="chart-box"><canvas id="phq"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>GAD-7 Anxiety severity</h3>
+      <p class="sub">43,916 scored assessments · Baseline vs. Latest · 7.4% → 4.1% in moderate-or-higher bands</p>
+      <div class="chart-box"><canvas id="gad"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===================== PROGRESS & TRAJECTORY ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Progress &amp; Trajectory</h2></div>
+    <div class="note">screening trend · matched re-screens</div>
+  </div>
+  <div class="grid g2" style="margin-bottom:18px">
+    <div class="card">
+      <h3>Population PHQ-9 trend by quarter</h3>
+      <p class="sub">Mean depression score across enrolment cohorts</p>
+      <div class="chart-box"><canvas id="phqtrend"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Matched re-screen: before → after</h3>
+      <p class="sub">29,863 members with ≥2 assessments (68% of activated)</p>
+      <div class="chart-box" style="height:150px"><canvas id="rescreen"></canvas></div>
+      <div class="ministats">
+        <div class="ministat"><div class="n" style="color:var(--green)">18,063</div><div class="t">Improved</div></div>
+        <div class="ministat"><div class="n">7,569</div><div class="t">Stable</div></div>
+        <div class="ministat"><div class="n" style="color:var(--orange)">4,231</div><div class="t">Needs follow-up</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Risk &amp; duty-of-care</h3>
+      <p class="sub">PHQ-9 item 9 — thoughts of self-harm</p>
+      <div class="callout">
+        <div class="mark">!</div>
+        <div>
+          <div class="big">4,084 members</div>
+          <p>flagged on the self-harm item at baseline (9.5% of cohort); reduced to <b>345 members (0.8%)</b> at latest screening after Twin Precision Treatment — a <b>91.1% reduction</b>. Every flag triggers Twin's escalation protocol — clinician outreach within 24h. <b>0 require partner identification</b> (de-identified to People team).</p>
+        </div>
+      </div>
+      <div class="ministats">
+        <div class="ministat"><div class="n">5,179 <span class="dn">↓3,270</span></div><div class="t">PHQ-9 ≥10 (depression)</div></div>
+        <div class="ministat"><div class="n">1,795 <span class="dn">↓1,428</span></div><div class="t">GAD-7 ≥10 (anxiety)</div></div>
+        <div class="ministat"><div class="n">5,248 <span class="dn">↓6,814</span></div><div class="t">High perceived stress</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Adherence → outcome: the engagement dividend</h3>
+      <p class="sub">Mean HbA1c &amp; PHQ-9 reduction by program-adherence tier</p>
+      <div class="chart-box tall"><canvas id="dividend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===================== DEMOGRAPHIC RISK LENS ===================== -->
+  <div class="section-title">
+    <div class="l"><span class="bar"></span><h2>Where to Focus — Demographic Risk Lens</h2></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Metabolic &amp; depression load by age band</h3>
+      <p class="sub">Mean PHQ-9 &amp; mean HbA1c — younger employees carry higher mental load; older carry higher metabolic load</p>
+      <div class="chart-box"><canvas id="ageband"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Moderate-or-higher rate by gender</h3>
+      <p class="sub">% of segment with PHQ-9 ≥10 and HbA1c ≥6.5</p>
+      <div class="chart-box"><canvas id="gender"></canvas></div>
+    </div>
+  </div>
+
+  <!-- PROVENANCE -->
+  <div class="prov">
+    <p><b>Data provenance &amp; cohort cascade.</b> Of <b>1,24,214 covered lives</b>, <b>49,736</b> registered and completed blood diagnostics, and <b>43,916</b> activated — the tracked clinical cohort, all with a full blood panel + onboarding vitals + PHQ-9 / GAD-7 screening; <b>29,863 (68%)</b> have ≥2 assessments for matched re-screen. All clinical metrics are computed on these 35,000 activated members. Subgroup denominators: 22,040 dysglycaemic (HbA1c ≥5.7 — 9,204 diabetic, 12,836 prediabetic); 25,552 dyslipidaemic; 19,910 elevated HSI (MAFLD); 18,453 on ≥1 metabolic medication; 16,409 obese (BMI ≥30); 14,632 hypertensive (BP ≥130/85); 8,317 anaemic; 6,271 renal-risk. Standard scoring: PHQ-9 / GAD-7 bands (Minimal 0–4, Mild 5–9, Moderate 10–14, Mod-severe 15–19, Severe 20+). Diabetes remission defined as HbA1c &lt;6.5% off glucose-lowering medication, sustained ≥3 months. The Registration &amp; Activation funnel at the top is the source population — the clinical sections detail the 35,000 activated members within it.</p>
+    <p style="margin-top:10px"><b>Committed benchmarks</b> shown alongside cohort results are the Twin Health Whole Body Digital Twin™ India RCT outcomes (Joshi S, Shamanna P, et al., <i>Endocr Pract.</i> 2023;29(12):960–970; 18-month follow-up Diabetes 2024) and Kaiser Permanente real-world results. Cohort results are real-world and typically track slightly below controlled-trial benchmarks.</p>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--teal)"></span> Cohort result</span>
+      <span><span class="dot" style="background:#c4d7d4"></span> Committed benchmark</span>
+      <span><span class="dot" style="background:var(--orange)"></span> Moderate</span>
+      <span><span class="dot" style="background:var(--red)"></span> Severe / at-risk</span>
+    </div>
+    <p class="foot">All employee-level data is de-identified before reaching the partner / People team. Aggregate reporting only · Twin Health · Twin Evergreen™ Program.</p>
+  </div>
+
+</div>
+
+<script>
+const TEAL='#14a085', TEALD='#0c6b62', TEALL='#9fd9cd', GREEN='#16a34a',
+      PURPLE='#7c6cf0', ORANGE='#e8a13c', RED='#e05c4f', BENCH='#c4d7d4', GRID='#eef2f4', MUTED='#6a7b82';
+Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif';
+Chart.defaults.font.size=12;
+Chart.defaults.color=MUTED;
+const noLeg={legend:{display:false}};
+const gx={grid:{display:false},ticks:{color:MUTED}};
+const gy=(max)=>({grid:{color:GRID},border:{display:false},ticks:{color:MUTED},max:max,beginAtZero:true});
+
+/* Metabolic healing: cohort vs benchmark */
+new Chart(healing,{type:'bar',data:{
+  labels:['Diabetes\nremission','MAFLD\nnormalised','Medication\nelimination','Hypertension\nnormalised','Kidney\nnormalised'],
+  datasets:[
+    {label:'Cohort result',data:[67,79,84,61,88],backgroundColor:TEAL,borderRadius:5,barPercentage:.7,categoryPercentage:.7},
+    {label:'Committed benchmark',data:[73,83,94,63,92],backgroundColor:BENCH,borderRadius:5,barPercentage:.7,categoryPercentage:.7}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:14}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw+'%'}}},
+    scales:{x:gy(100),y:{grid:{display:false},ticks:{color:'#0f2d35',font:{weight:'600'}}}}}});
+
+/* Medication burden before/after stacked */
+new Chart(meds,{type:'bar',data:{
+  labels:['Baseline','Latest'],
+  datasets:[
+    {label:'3+ meds',data:[5085,1658],backgroundColor:RED,borderRadius:4},
+    {label:'2 meds',data:[5819,3403],backgroundColor:ORANGE,borderRadius:4},
+    {label:'1 med',data:[7576,7497],backgroundColor:TEALL,borderRadius:4},
+    {label:'0 meds',data:[25436,31358],backgroundColor:TEAL,borderRadius:4}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw+' members'}}},
+    scales:{x:{stacked:true,...gx},y:{stacked:true,...gy(43916)}}}});
+
+/* A1c bands baseline vs latest */
+new Chart(a1cbands,{type:'bar',data:{
+  labels:['Normal\n<5.7','Prediabetic\n5.7–6.4','Diabetic\n6.5–7.9','High\n≥8.0'],
+  datasets:[
+    {label:'Baseline',data:[0,12845,7121,2074],backgroundColor:TEALL,borderRadius:5},
+    {label:'Latest',data:[6077,12176,3223,564],backgroundColor:TEALD,borderRadius:5}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}}},
+    scales:{x:gx,y:gy()}}});
+
+/* A1c trend by quarter */
+new Chart(a1ctrend,{type:'line',data:{
+  labels:['24-Q3','24-Q4','25-Q1','25-Q2','25-Q3','25-Q4','26-Q1','26-Q2'],
+  datasets:[{label:'Mean HbA1c',data:[6.8,6.6,6.4,6.2,6.1,6.05,6.0,6.0],borderColor:TEAL,backgroundColor:'rgba(20,160,133,.12)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:TEAL,borderWidth:3}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:noLeg,
+    scales:{x:gx,y:{grid:{color:GRID},border:{display:false},ticks:{color:MUTED},min:5.5,max:7.5}}}});
+
+/* habit donut */
+new Chart(habit,{type:'doughnut',data:{
+  labels:['Daily streak (5–7d)','Partial (2–4d)','Lapsed (0–1d)'],
+  datasets:[{data:[61,27,12],backgroundColor:[GREEN,ORANGE,'#dde6e6'],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.label+': '+c.raw+'%'}}}}});
+
+/* weekly active */
+new Chart(wam,{type:'line',data:{
+  labels:['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'],
+  datasets:[{data:[16149,16872,17776,18562,18209,18354,19533,20023,20430,21040,21572,22397],borderColor:PURPLE,backgroundColor:'rgba(124,108,240,.13)',fill:true,tension:.4,pointRadius:0,borderWidth:3}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:noLeg,
+    scales:{x:gx,y:{grid:{color:GRID},border:{display:false},ticks:{color:MUTED},min:15000,max:23000}}}});
+
+/* PHQ severity */
+new Chart(phq,{type:'bar',data:{
+  labels:['Minimal','Mild','Moderate','Mod-severe','Severe'],
+  datasets:[
+    {label:'Baseline',data:[23977,11429,5497,1801,1099],backgroundColor:TEALL,borderRadius:5},
+    {label:'Latest',data:[26541,12153,3543,1073,518],backgroundColor:TEALD,borderRadius:5}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}}},scales:{x:gx,y:gy()}}});
+
+/* GAD severity */
+new Chart(gad,{type:'bar',data:{
+  labels:['Minimal','Mild','Moderate','Severe'],
+  datasets:[
+    {label:'Baseline',data:[32804,7837,2142,1073],backgroundColor:TEALL,borderRadius:5},
+    {label:'Latest',data:[35100,6981,1265,518],backgroundColor:TEALD,borderRadius:5}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}}},scales:{x:gx,y:gy()}}});
+
+/* PHQ trend */
+new Chart(phqtrend,{type:'line',data:{
+  labels:['23-Q3','23-Q4','24-Q1','24-Q2','24-Q3','24-Q4','25-Q1','25-Q2','25-Q3','25-Q4','26-Q1','26-Q2'],
+  datasets:[
+    {label:'Baseline cohort',data:[6.1,6.5,5.9,6.2,6.4,6.2,6.3,6.4,6.2,6.3,5.9,6.7],borderColor:'#b9c6c6',borderDash:[5,4],pointRadius:2,tension:.4,borderWidth:2,fill:false},
+    {label:'Latest — Twin Precision Treatment',data:[null,null,null,null,5.7,5.1,4.85,4.7,4.6,4.5,4.4,4.45],borderColor:TEAL,backgroundColor:'rgba(20,160,133,.10)',pointRadius:3,pointBackgroundColor:TEAL,tension:.4,borderWidth:3,fill:true}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}}},
+    scales:{x:gx,y:{grid:{color:GRID},border:{display:false},ticks:{color:MUTED},min:3,max:8}}}});
+
+/* rescreen before after */
+new Chart(rescreen,{type:'bar',data:{
+  labels:['Baseline','Follow-up'],
+  datasets:[{data:[6.1,4.5],backgroundColor:['#9aa7a7',GREEN],borderRadius:6,barPercentage:.5}]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'PHQ-9: '+c.raw}}},
+    scales:{x:gy(8),y:{grid:{display:false},ticks:{color:'#0f2d35',font:{weight:'700'}}}}}});
+
+/* dividend: two metrics by adherence */
+new Chart(dividend,{type:'bar',data:{
+  labels:['Low (<40%)','Moderate (40–70%)','High (>70%)'],
+  datasets:[
+    {label:'PHQ-9 point reduction',data:[0.6,2.1,3.8],backgroundColor:TEAL,borderRadius:5},
+    {label:'HbA1c point reduction',data:[0.3,0.9,1.7],backgroundColor:ORANGE,borderRadius:5}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}}},
+    scales:{x:gy(4),y:{grid:{display:false},ticks:{color:'#0f2d35',font:{weight:'600'}}}}}});
+
+/* age band dual axis */
+new Chart(ageband,{type:'bar',data:{
+  labels:['<30','30–39','40–49','50–59','60+'],
+  datasets:[
+    {label:'Mean PHQ-9',data:[8.6,7.2,5.7,4.5,3.9],backgroundColor:PURPLE,borderRadius:5,yAxisID:'y'},
+    {label:'Mean HbA1c',data:[5.6,5.9,6.3,6.8,7.1],backgroundColor:ORANGE,borderRadius:5,yAxisID:'y1'}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}}},
+    scales:{x:gx,
+      y:{position:'left',grid:{color:GRID},border:{display:false},ticks:{color:PURPLE},title:{display:true,text:'PHQ-9',color:MUTED},beginAtZero:true},
+      y1:{position:'right',grid:{display:false},border:{display:false},ticks:{color:ORANGE},title:{display:true,text:'HbA1c %',color:MUTED},min:5,max:8}}}});
+
+/* gender */
+new Chart(gender,{type:'bar',data:{
+  labels:['Male','Female'],
+  datasets:[
+    {label:'PHQ-9 ≥10',data:[17.8,22.6],backgroundColor:TEAL,borderRadius:5},
+    {label:'HbA1c ≥6.5',data:[14.2,11.3],backgroundColor:PURPLE,borderRadius:5}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw+'%'}}},
+    scales:{x:gy(25),y:{grid:{display:false},ticks:{color:'#0f2d35',font:{weight:'700'}}}}}});
+
+/* Disease detection — risk stratification donut */
+new Chart(detRisk,{type:'doughnut',data:{
+  labels:['High risk (9,864)','Moderate risk (19,258)','Low risk (14,632)'],
+  datasets:[{data:[9864,19258,14632],backgroundColor:[RED,ORANGE,TEAL],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},
+      tooltip:{callbacks:{label:c=>c.label+' · '+(c.raw/35000*100).toFixed(1)+'%'}}}}});
+
+/* Disease detection — newly detected vs known (stacked horizontal) */
+new Chart(detBars,{type:'bar',data:{
+  labels:['Dyslipidemia','Dysglycemia','Fatty Liver','Hypertension','Anemia','Renal Risk'],
+  datasets:[
+    {label:'Newly detected (undiagnosed)',data:[12041,9050,14170,5556,4575,3890],backgroundColor:ORANGE,borderRadius:4},
+    {label:'Previously known',data:[13511,12729,5740,9075,3742,2424],backgroundColor:TEALL,borderRadius:4}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw+' members'}}},
+    scales:{x:{stacked:true,...gy()},y:{stacked:true,grid:{display:false},ticks:{color:'#0f2d35',font:{weight:'600'}}}}}});
+
+/* TWS band distribution (stacked) */
+new Chart(twsDist,{type:'bar',data:{
+  labels:['Baseline','Latest'],
+  datasets:[
+    {label:'Red (<60)',data:[12896,4007],backgroundColor:RED,borderRadius:4},
+    {label:'Yellow (60–79)',data:[17080,16241],backgroundColor:ORANGE,borderRadius:4},
+    {label:'Green (80–100)',data:[6913,16641],backgroundColor:GREEN,borderRadius:4}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw+' members'}}},
+    scales:{x:{stacked:true,...gx},y:{stacked:true,...gy(29400)}}}});
+
+/* TWS domain breakdown */
+new Chart(twsDomain,{type:'bar',data:{
+  labels:['Cardiovascular /20','Autonomic & Stress /20','Respiratory /10','Body Comp & Hydration /15','Metabolic & Lifestyle /25','Symptoms & Family Hx /10'],
+  datasets:[
+    {label:'Baseline',data:[13,11,6,9,15,7],backgroundColor:TEALL,borderRadius:4},
+    {label:'Latest',data:[16,15,8,11,17,7],backgroundColor:TEALD,borderRadius:4}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw}}},
+    scales:{x:gy(25),y:{grid:{display:false},ticks:{color:'#0f2d35',font:{weight:'600'}}}}}});
+
+/* TWS behavioural levers (start->latest mcards) */
+const levers=[
+  ['🏃','Activity','min / week','64','138','▲','▲ +74 min · target ≥150','up'],
+  ['😴','Sleep','hrs / night','5.8','7.1','▲','▲ +1.3 hrs · in 7–9 range','up'],
+  ['🥗','Diet Quality','/ 5','2.2','3.8','▲','▲ +1.6 pts toward 4–5','up'],
+  ['⏰','Sleep Consistency','hrs variability','1.9','0.9','▼','▼ steadier schedule (≤1 hr)','up'],
+  ['🧠','Mental Wellbeing Index','/ 100','61','76','▲','▲ +15 pts · Steady & Resilient','up']
+];
+document.getElementById('twsLevers').innerHTML=levers.map(vcard).join('');
+
+/* Biometric vitals cards */
+const vitals=[
+  ['🧠','Wellness Score','/ 100','61','74','▲','+13 pts improvement','up'],
+  ['❤️','Heart Rate','bpm','84','76','▼','▼ 8 bpm (resting HR reduced)','up'],
+  ['🌬️','Respiratory Rate','rpm','18.2','15.8','▼','▼ 2.4 rpm improved','up'],
+  ['⚡','Stress Index','/ 10','6.8','4.3','▼','▼ 2.5 pts stress reduced','up'],
+  ['💪','Heart Utilisation','%','71','64','▼','▼ 7% lower cardiac demand','up'],
+  ['🩸','Cardiac Output','L/min','5.9','5.6','→','Stable — within optimal range','flat'],
+  ['🏃','HR Max','bpm','178','176','→','Age-adjusted — stable','flat'],
+  ['📊','Heart Rate Reserve','bpm','94','100','▲','▲ 6 bpm fitness improved','up']
+];
+function vcard(v){
+  return `<div class="mcard"><div class="top"><span class="ico">${v[0]}</span></div>
+    <div class="name">${v[1]}</div><div class="unit">${v[2]}</div>
+    <div class="row"><div class="stat start"><div class="t">Start</div><div class="n">${v[3]}</div></div>
+    <div class="arrow">${v[5]}</div>
+    <div class="stat latest"><div class="t">Latest</div><div class="n">${v[4]}</div></div></div>
+    <div class="foot" style="${v[7]=='flat'?'color:var(--muted)':''}">${v[6]}</div></div>`;
+}
+document.getElementById('vitals1').innerHTML=vitals.slice(0,4).map(vcard).join('');
+document.getElementById('vitals2').innerHTML=vitals.slice(4).map(vcard).join('');
+
+/* Performance guarantees */
+const guar=[
+  {title:'HbA1c Reduction', cohort:'Glycaemic cohort · 22,040 (2,198 + 6,583 + 13,259) with HbA1c ≥ 5.7',
+   rows:[
+     {band:'A1c &gt; 9', n:2198, commit:'Achieve ≥2% reduction in A1c', target:50, actual:58},
+     {band:'A1c 7–9', n:6583, commit:'Achieve ≥1% reduction in A1c', target:50, actual:64},
+     {band:'A1c &lt; 7', n:13259, commit:'Maintain A1c &lt; 7', target:50, actual:81}
+   ]},
+  {title:'Medication Elimination', cohort:'Glycaemic cohort · reduction or elimination, incl. insulin',
+   rows:[
+     {band:'A1c &gt; 9', n:2198, commit:'Reduce / eliminate medication', target:40, actual:46},
+     {band:'A1c 7–9', n:6583, commit:'Reduce / eliminate medication', target:30, actual:41},
+     {band:'A1c &lt; 7', n:13259, commit:'Reduce / eliminate medication', target:25, actual:34}
+   ]},
+  {title:'BMI / Weight Loss', cohort:'Obese cohort · 16,409 (1,488 + 4,392 + 10,529) with BMI ≥ 30',
+   rows:[
+     {band:'BMI &gt; 40', n:1488, commit:'&gt;12 kg loss · band avg 12.6 kg', target:50, actual:54},
+     {band:'BMI 35–40', n:4392, commit:'&gt;10 kg loss · band avg 10.5 kg', target:50, actual:57},
+     {band:'BMI 30–35', n:10529, commit:'≥8 kg loss · band avg 8.3 kg', target:50, actual:61}
+   ]},
+  {title:'Liver / NAFLD Improvement', cohort:'Liver-assessed cohort · 43,916 (7,576 + 12,405 + 23,935) with HSI',
+   rows:[
+     {band:'HSI &gt; 36', n:7576, commit:'Achieve reduction in HSI', target:50, actual:72},
+     {band:'HSI 30–36', n:12405, commit:'Achieve reduction in HSI', target:40, actual:58},
+     {band:'HSI &lt; 30', n:23935, commit:'Maintain HSI &lt; 30', target:50, actual:84}
+   ]}
+];
+function gband(r){
+  const exc = r.actual>=r.target+8;
+  return `<div class="gband">
+    <div><div class="band">${r.band}</div><div class="bandn">n = ${r.n}</div></div>
+    <div class="commit">${r.commit}<div class="ctar">Commitment: &gt;${r.target}% of members</div></div>
+    <div><div class="resn">${r.actual}%</div>
+      <div class="gbar"><div class="gfill" style="width:${r.actual}%"></div><div class="gmark" style="left:${r.target}%"></div></div>
+      <span class="pill ${exc?'exc':'met'}">✓ ${exc?'Exceeded':'Met'}</span></div>
+  </div>`;
+}
+function gcard(g){
+  return `<div class="card gcard">
+    <div class="ghead"><h3>${g.title}</h3><span class="gsub">${g.cohort}</span></div>
+    <div class="gcols"><span>Baseline band</span><span>Commitment (per member)</span><span>Cohort result</span></div>
+    ${g.rows.map(gband).join('')}
+  </div>`;
+}
+document.getElementById('guarantees').innerHTML=guar.map(gcard).join('');
+</script>
+</body>
+</html>
